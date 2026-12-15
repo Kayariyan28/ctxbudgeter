@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "ctxbudgeter"
-version = "0.4.1"
-description = "Model-agnostic context intelligence for AI agents: compile, audit and govern LLM context before every call, and let agents manage their own context safely — a governed context API (compact, pin, archive, recall, rollback), graduated autonomy, a portable context-management skill, behavioural policy learning, the CTXBench benchmark, training-data export and an MCP server. Token budgets, PII/secret scanning, Context Bill of Materials, Context MRI. Framework-agnostic. Local-first. Deterministic."
+version = "0.5.0"
+description = "Model-agnostic context intelligence for AI agents: compile, audit and govern LLM context before every call, and let agents manage their own context safely — a governed context API (compact, pin, archive, recall, rollback), graduated autonomy, a portable context-management skill, behavioural policy learning, the CTXBench benchmark, training-data export and an MCP server. CTXBio scientific evidence tracking, token budgets, PII/secret scanning, Context Bill of Materials, Context MRI. Framework-agnostic. Local-first. Deterministic."
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.10"
@@ -17,6 +17,8 @@ maintainers = [
 ]
 keywords = [
     "context-engineering",
+    "scientific-context",
+    "research-agents",
     "context-management",
     "context-compaction",
     "agent-memory",
@@ -134,6 +136,8 @@ packages = ["src/ctxbudgeter"]
 include = [
     "/src",
     "/tests",
+    "/docs/ctxbio.md",
+    "/examples/ctxbio_demo.py",
     "/README.md",
     "/LICENSE",
 ]
