@@ -6,7 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-Planned for 0.5.0.
+Planned for 0.5.0. [Try the optional CTXBio preview](docs/ctxbio.md#try-a-fictional-investigation)
+from [PR #19](https://github.com/Kayariyan28/ctxbudgeter/pull/19). The preview helps research
+agents keep the limits of a finding visible and identify work affected by a changed source.
+The current PyPI release and existing workflows are unchanged.
 
 ### Added
 

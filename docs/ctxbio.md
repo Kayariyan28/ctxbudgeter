@@ -1,29 +1,70 @@
 # CTXBio · Scientific context integrity
 
-CTXBio compiles curated scientific records into a budgeted block of JSON Lines. It preserves the reported population, uncertainty and limitations alongside each result. It also tracks which later claims depend on a source. The host remains responsible for evidence extraction, scientific appraisal, user authorization and secure storage.
+**CTXBio helps research agents remember what a study actually showed, who it studied
+and when its findings need another look.** Use it when a review spans many model calls,
+when someone needs to repeat an analysis or when the next agent has a smaller context window.
 
-[Quick start](#try-a-fictional-investigation) · [Architecture](#how-a-notice-propagates) · [Python API](#use-in-an-agent-loop) · [Allocation](#allocate-context) · [Checkpoints](#refresh-sources-and-resume-safely) · [Evaluation](#research-rationale-and-evaluation)
+[Try the example](#try-a-fictional-investigation) · [Follow a retraction](#how-a-notice-propagates) · [Python API](#use-in-an-agent-loop) · [Budget rules](#allocate-context) · [Checkpoints](#refresh-sources-and-resume-safely) · [Evaluation](#research-rationale-and-evaluation)
+
+## What CTXBio protects
+
+Imagine handing off a week of research. Your agent has room for one short note.
+In the fictional trial below, a summary like *“Y improves X”* loses the age range,
+follow-up and uncertainty. A useful handoff would read more like this.
+
+> The trial reported a two-point improvement in X after six weeks among 240 adults
+> aged 65–80. The confidence interval was wide. An adjusted analysis of the same
+> participants found no difference. The long-term effect is unknown.
+
+That paragraph illustrates the meaning to preserve. CTXBio sends structured records,
+one JSON object per line, so another program can check the fields directly.
+
+| Research problem | What you provide | What CTXBio does |
+|---|---|---|
+| A short summary loses the study population or effect size | Study details, protected fields and required claim IDs | Keeps supplied scientific fields together. Refuses a required group that cannot fit. |
+| A conclusion loses its sources | Versioned source IDs and `depends_on` links | Traces the path from evidence through hypotheses, experiments and results to conclusions. |
+| A source changes | A notice or local Retraction Watch CSV | Holds the affected records for review and lists the inputs that remain unaffected. |
+| An agent repeats an unsuccessful approach | A stable `approach_id` and recorded outcomes | Recalls prior negative findings and requires a reason to retry the same approach. |
+| Reports disagree or reuse participants | Comparison groups, conflict links and cohort IDs | Keeps linked conflicting results together and flags shared cohorts. |
+| A handoff could expose restricted data | The destinations allowed for each record | Checks permissions and scans the selected fields. Original text stays in the local ledger. |
+| Another researcher needs to resume the work | Protocol, code and data versions, parameters and seed | Saves a checkpoint with the evidence history and checks its integrity on restore. |
+
+### Where it fits
+
+A **ledger** is your local collection of findings and the links between them. For each
+model call, the **compiler** selects a set of whole records for the requested destination
+and token budget. You can send that text directly or add it to a `ContextPack` as one
+required item. The ledger stays available for the next call, even when a record is omitted.
+
+If you already use CTXBudgeter for general prompts, tools or memory, keep your current
+setup. Opt into `ctxbudgeter.bio` when you have structured research records to manage.
+Your application still extracts claims, verifies the science, authorizes recipients and
+refreshes the source feed. CTXBio cannot infer missing study details or validate a clinical decision.
 
 ## Try a fictional investigation
 
-CTXBio is included in the CTXBudgeter 0.5 preview. Install from a checkout of this branch
-in a fresh virtual environment. Python 3.10 or newer is required.
+The [0.5 preview](https://github.com/Kayariyan28/ctxbudgeter/pull/19) is available from GitHub. Run the following in a
+fresh virtual environment with Python 3.10+ and Git. Use an empty directory so shell
+redirection cannot replace an existing study file. The example is synthetic and needs no
+model credentials. If you already checked out the preview code, you can use
+`python -m pip install .` for the first step.
 
 ```bash
-python -m pip install .
+python -m pip install "ctxbudgeter @ git+https://github.com/Kayariyan28/ctxbudgeter.git@5ad0530e8089055869e529be79ec4436dc5948eb"
 ctxbudgeter bio-example > study.json
 ctxbudgeter bio-compile study.json --budget 2000 --reserve 300 --route agent
 ctxbudgeter bio-example --retracted > updated.json
 ctxbudgeter bio-review updated.json --save day-7.json
-ctxbudgeter bio-compile day-7.json --budget 2000 --route agent
+ctxbudgeter bio-compile day-7.json --budget 2000 --reserve 300 --route agent
 ```
 
 The first compile returns three records. The second returns just the independent observation.
 The private report identifies the source to check, two downstream records to reassess and
-the remaining unaffected input. The commands create local files, so use a fresh directory
-for the example data.
+the remaining unaffected input. Look for `"pending": 3` in the review and
+`"claim_id":"independent"` in the final output. The checkpoint still contains all four
+original records. Only three were authorized for the agent before the notice.
 
-The [example ledger](../src/ctxbudgeter/bio/example.json) contains a trial, a secondary analysis of the same participants, a separate observational study and a local synthesis. The [demo](../examples/ctxbio_demo.py) restores a checkpoint, applies a synthetic retraction and prints the review queue.
+The [example ledger](https://github.com/Kayariyan28/ctxbudgeter/blob/5ad0530e8089055869e529be79ec4436dc5948eb/src/ctxbudgeter/bio/example.json) contains a trial, a secondary analysis of the same participants, a separate observational study and a local synthesis. The [demo](https://github.com/Kayariyan28/ctxbudgeter/blob/5ad0530e8089055869e529be79ec4436dc5948eb/examples/ctxbio_demo.py) restores a checkpoint, applies a synthetic retraction and prints the review queue.
 
 | Record | Agent handoff before update | Local use after update |
 |---|---|---|
@@ -53,7 +94,7 @@ backward through the synthesis to the independent observation.
 | Operation | Python API | CLI and output |
 |---|---|---|
 | Load a fixture | `example_ledger(retracted=True)` | `bio-example --retracted` writes fictional JSON |
-| Open ledger or checkpoint | `load_ledger(path, watch=csv_path)` | Both commands below accept `--watch` |
+| Open ledger or checkpoint | `load_ledger(path, watch=csv_path)` | `bio-review` and `bio-compile` accept `--watch` |
 | Inspect holds | `state.review_queue()` | `bio-review FILE` prints private JSON including negative result IDs |
 | Save a snapshot | `save_checkpoint(state, path)` | `bio-review FILE --save NEW_PATH` refuses to overwrite files |
 | Prepare model input | `compile_scientific(state, token_budget=2000)` | `bio-compile FILE -b 2000` writes only authorized JSON Lines |
@@ -67,9 +108,33 @@ directories on all platforms.
 
 ## Use in an agent loop
 
+### Start with your own evidence
+
+This self-contained example builds one fictional record. The compiler must keep it
+intact because the record is required. Reduce the budget to 10 to see the refusal.
+
+```python
+from ctxbudgeter.bio import Claim, Ledger, Population, compile_scientific
+
+finding = Claim(
+    claim_id="obs-1", source_id="fictional-study", source_version=1,
+    population=Population(age_range=(40, 60), sample_size=90),
+    study_design="observational", outcome="X", intervention="Y",
+    inference="association", result_direction="positive", effect_size="r=0.1",
+    uncertainty="low precision", limitations=("possible confounding",),
+    protected_fields=("age_range", "inference", "effect_size", "limitations"),
+    required=True, routes=("local",),
+)
+local = compile_scientific(Ledger(claims=(finding,)), token_budget=500, route="local")
+assert local.included == ("obs-1",)
+print(local.text)
+```
+
+### Add the bundled investigation to a ContextPack
+
 ```python
 from ctxbudgeter import ContextPack
-from ctxbudgeter.bio import Ledger, compile_scientific, example_ledger
+from ctxbudgeter.bio import compile_scientific, example_ledger
 
 state = example_ledger()
 selection = compile_scientific(state, model="gpt-4.1", token_budget=2000,
@@ -104,7 +169,9 @@ Token limits apply to the evidence block under the selected TokenCounter backend
 ## Refresh sources and resume safely
 
 ```python
-from ctxbudgeter.bio import Notice
+from ctxbudgeter.bio import Ledger, Notice, example_ledger
+
+state = example_ledger()
 
 # A manual hold scoped to one source revision
 updated = state.update(Notice(source_id="synthetic-observation", source_version=2,
@@ -122,6 +189,9 @@ assert restored == updated
 For bulk updates, refresh a local copy of the [Crossref Retraction Watch CSV](https://www.crossref.org/documentation/retrieve-metadata/retraction-watch/) on a schedule controlled by the host. Record its version alongside the run's datasets. Supply it at compilation with `--watch retraction_watch.csv` or persist the resulting snapshot in Python.
 
 ```python
+from ctxbudgeter.bio import example_ledger
+
+state = example_ledger()  # Substitute your ledger with real source DOIs.
 with open("retraction_watch.csv", encoding="utf-8-sig", newline="") as rows:
     state = state.import_watch(rows)
 ```
@@ -145,4 +215,4 @@ A checkpoint uses a versioned JSON envelope and SHA-256 to detect accidental cor
 - The [longitudinal health agent framework](https://pmc.ncbi.nlm.nih.gov/articles/PMC13367785/) motivates preserving provenance and uncertainty as state changes over time.
 - [Cochrane Handbook chapter 4](https://www.cochrane.org/authors/handbooks-and-manuals/handbook/current/chapter-04) distinguishes studies from their multiple reports. [Chapter 14](https://www.cochrane.org/authors/handbooks-and-manuals/handbook/current/chapter-14) motivates carrying effect estimates, precision and population boundaries together. The compiler does not perform GRADE assessment.
 - In the [VITALITY retrospective study](https://www.bmj.com/content/389/bmj-2024-082068.full), removing retracted trials changed pooled effect direction in 8.4% of replicated meta-analyses. This motivates targeted reassessment of downstream dependencies. [Cochrane's update process](https://www.cochrane.org/about-us/news/cochrane-strengthens-systems-manage-retracted-publications-its-published-reviews) also calls for assessing effects on the synthesis.
-- Run `pytest -q tests/test_bio.py` for synthetic integrity checks. These include seven checkpoint cycles, multiple budgets, a late retraction, conflict closure, retry history, privacy leakage checks and replay after corruption. They test software behavior. Evaluating factual extraction, downstream model behavior and scientific decision quality requires a separate curated benchmark and expert review.
+- From the preview checkout with development dependencies installed, run [the regression suite](https://github.com/Kayariyan28/ctxbudgeter/blob/5ad0530e8089055869e529be79ec4436dc5948eb/tests/test_bio.py) with `pytest -q tests/test_bio.py` for synthetic integrity checks. These include seven checkpoint cycles, multiple budgets, a late retraction, conflict closure, retry history, privacy leakage checks and replay after corruption. They test software behavior. Evaluating factual extraction, downstream model behavior and scientific decision quality requires a separate curated benchmark and expert review.

@@ -17,9 +17,13 @@
 > It enables, teaches, governs and evaluates how agents manage their context — before every
 > model call *and* while the agent runs.
 
-**New in the 0.5 preview · [CTXBio](docs/ctxbio.md)** — Trace a retracted study through an
-agent's memory, preserve conflicting results and keep sensitive evidence local.
-[Run the example](#ctxbio-scientific-context) · [Read the implementation guide](docs/ctxbio.md)
+**0.5 preview · [CTXBio](docs/ctxbio.md) for research agents**
+
+An agent summarizing a study could turn “X was associated with Y in adults aged 40–60”
+into “X causes Y in all adults.” CTXBio keeps the study population, uncertainty and
+source attached to each finding. When you supply a retraction notice, it flags the
+conclusions that relied on that paper.
+[See the worked example](#ctxbio-scientific-context) · [Try the preview](docs/ctxbio.md#try-a-fictional-investigation)
 
 **Explore it live → [k28art.space/projectcontext](https://www.k28art.space/projectcontext)** — the two films
 (0.4 and the original), an interactive playground where you propose context edits and watch the
@@ -89,6 +93,9 @@ Every line is real output, recorded by [`docs/demo/make_terminal_svg.py`](docs/d
 ```bash
 pip install ctxbudgeter
 ```
+
+This installs the current PyPI release. The [CTXBio preview](docs/ctxbio.md#try-a-fictional-investigation)
+has separate installation instructions. Existing workflows need no changes.
 
 | Extra | Adds | When you need it |
 |---|---|---|
@@ -302,31 +309,49 @@ Tokenizer: tiktoken
 
 ## CTXBio scientific context
 
-A trial is retracted after your agent has already used it. Which parts of the investigation
-need review? CTXBio follows the recorded dependencies and holds affected results. Other
-evidence stays available, including reports that disagree with the original finding.
+**Who is it for?** Teams building agents that review papers, track experiments or hand
+research to another agent across sessions. CTXBio is optional. You supply structured
+findings and their sources. CTXBio selects the evidence that can safely fit in the
+next model call under your rules.
 
-Run this from a checkout of the 0.5 preview. The fictional study ships inside the package.
+**What can go wrong?** In the fictional example, a trial reports a two-point improvement
+after six weeks. An adjusted analysis of the same 240 people finds no difference.
+Keeping only the first result hides the disagreement. Counting the reports as two
+independent studies overstates the evidence.
+
+CTXBio keeps both reports together, identifies the shared participants and preserves
+the short follow-up. If you supply a retraction notice, it follows the links you recorded.
+
+| Record | Before the notice | After the notice |
+|---|---|---|
+| Trial of 240 adults aged 65–80 | Included with its wide confidence interval | Check the source |
+| Secondary analysis of the same people | Null finding travels with the trial | Reassess the analysis |
+| Independent study of 90 adults aged 40–60 | Association only | Still available |
+| Summary based on all three reports | Local only | Reassess the summary |
+
+**What reaches the next agent?** Only the independent observation. The researcher can
+still inspect the other records locally. A review flag asks someone to reconsider a
+conclusion without declaring it false.
+
+<details>
+<summary>Run the fictional study with the 0.5 preview</summary>
+
+Use a fresh virtual environment and an empty working directory with Git and Python 3.10+
+available. This installs the specific preview from [pull request #19](https://github.com/Kayariyan28/ctxbudgeter/pull/19).
 
 ```bash
-python -m pip install .
+python -m pip install "ctxbudgeter @ git+https://github.com/Kayariyan28/ctxbudgeter.git@5ad0530e8089055869e529be79ec4436dc5948eb"
 ctxbudgeter bio-example --retracted > study.json
 ctxbudgeter bio-review study.json --save day-7.json
 ctxbudgeter bio-compile day-7.json --route agent --budget 2000
 ```
 
-| Evidence | Before the retraction | After the retraction |
-|---|---|---|
-| Trial of 240 adults aged 65–80 | Available | Check source |
-| Secondary analysis of the same cohort | Null result kept alongside trial | Reassess |
-| Independent observational study | Association only | Still available |
-| Synthesis of all three reports | Local only | Reassess |
+The review reports three pending records. The final command prints one JSON line
+with `claim_id` set to `independent`. Keep the review report and checkpoint private.
 
-Only the independent observation reaches the agent in this example. The private checkpoint
-preserves the original records, including the null finding. Keep checkpoints and reports
-out of model context.
+</details>
 
-[Implementation guide and diagram](docs/ctxbio.md) · [Python example](examples/ctxbio_demo.py) · [Integrity tests](tests/test_bio.py)
+[All seven capabilities](docs/ctxbio.md#what-ctxbio-protects) · [Implementation guide and diagram](docs/ctxbio.md#how-a-notice-propagates) · [Python example](https://github.com/Kayariyan28/ctxbudgeter/blob/5ad0530e8089055869e529be79ec4436dc5948eb/examples/ctxbio_demo.py) · [Integrity tests](https://github.com/Kayariyan28/ctxbudgeter/blob/5ad0530e8089055869e529be79ec4436dc5948eb/tests/test_bio.py)
 
 ## Architecture
 
@@ -743,7 +768,7 @@ compiled = pack.compile()
 | | `compile` | ad-hoc compile from a directory + task, with optional policy, BOM, snapshot |
 | | `pack` / `validate` | compile or validate a declarative spec |
 | | `report` | re-render a saved compiled pack |
-| CTXBio | `bio-example` | emit a fictional investigation before or after a retraction |
+| [CTXBio preview](docs/ctxbio.md) | `bio-example` | emit a fictional investigation before or after a retraction |
 | | `bio-review` | see affected claims, save a checkpoint and optionally fail a pipeline on pending review |
 | | `bio-compile` | compile a private ledger to authorized JSON Lines, optionally checking a local Retraction Watch CSV |
 | Audit & govern | `scan-risk` | local PII / secret scan with masked previews |
@@ -1006,6 +1031,7 @@ and can we prove the decision was good?"*
 | Doc | Covers |
 |---|---|
 | [**Project page** (k28art.space/projectcontext)](https://www.k28art.space/projectcontext) | the films, the governed-edit and compiler playgrounds, CTXBench, the module archive, downloads |
+| [CTXBio preview](docs/ctxbio.md) | scientific evidence, retractions, sharing permissions and reproducible handoffs |
 | [Adaptive Context Engine](docs/context_intelligence.md) | architecture, every 0.4 module, integration, limitations |
 | [CTXBench results](docs/ctxbench/README.md) | reference results, how to read and reproduce them |
 | [Context-management skill](src/ctxbudgeter/skills/context-management/SKILL.md) | the skill, its [API reference](src/ctxbudgeter/skills/context-management/references/api.md) and [examples](src/ctxbudgeter/skills/context-management/references/examples.md) |
