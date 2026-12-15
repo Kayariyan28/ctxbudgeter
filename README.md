@@ -17,13 +17,15 @@
 > It enables, teaches, governs and evaluates how agents manage their context — before every
 > model call *and* while the agent runs.
 
-**0.5 preview · [CTXBio](docs/ctxbio.md) for research agents**
+**[CTXBio](https://github.com/Kayariyan28/ctxbio) is now a standalone project for research agents.**
+It uses CTXBudgeter for token counting, scanning and context packs.
+[Run the demo](https://github.com/Kayariyan28/ctxbio#run-the-demo) · [Explore CTXBioBench](https://github.com/Kayariyan28/ctxbio/tree/main/benchmarks)
 
 An agent summarizing a study could turn “X was associated with Y in adults aged 40–60”
 into “X causes Y in all adults.” CTXBio keeps the study population, uncertainty and
 source attached to each finding. When you supply a retraction notice, it flags the
 conclusions that relied on that paper.
-[See the worked example](#ctxbio-scientific-context) · [Try the preview](docs/ctxbio.md#try-a-fictional-investigation)
+[See the worked example](#ctxbio-scientific-context) · [Earlier 0.5 preview](docs/ctxbio.md#try-a-fictional-investigation)
 
 **Explore it live → [k28art.space/projectcontext](https://www.k28art.space/projectcontext)** — the two films
 (0.4 and the original), an interactive playground where you propose context edits and watch the
@@ -308,6 +310,10 @@ Tokenizer: tiktoken
 ```
 
 ## CTXBio scientific context
+
+For new projects, use the [standalone CTXBio package](https://github.com/Kayariyan28/ctxbio).
+It includes the `ctxbio demo` and `ctxbio bench` commands. The original preview below
+remains available to reproduce earlier experiments.
 
 **Who is it for?** Teams building agents that review papers, track experiments or hand
 research to another agent across sessions. CTXBio is optional. You supply structured

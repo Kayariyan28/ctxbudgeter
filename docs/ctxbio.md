@@ -1,5 +1,11 @@
 # CTXBio · Scientific context integrity
 
+> **New projects should start at [Kayariyan28/ctxbio](https://github.com/Kayariyan28/ctxbio).**
+> CTXBio has its own Python package, CLI, [demo](https://github.com/Kayariyan28/ctxbio#run-the-demo)
+> and [technical whitepaper](https://github.com/Kayariyan28/ctxbio/blob/main/docs/whitepaper.md).
+> This guide documents the original CTXBudgeter preview for reproducibility.
+> [Migration notes](https://github.com/Kayariyan28/ctxbio/blob/main/CHANGELOG.md) cover the new import path and guarded pack integration.
+
 **CTXBio helps research agents remember what a study actually showed, who it studied
 and when its findings need another look.** Use it when a review spans many model calls,
 when someone needs to repeat an analysis or when the next agent has a smaller context window.
