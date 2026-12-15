@@ -17,6 +17,10 @@
 > It enables, teaches, governs and evaluates how agents manage their context — before every
 > model call *and* while the agent runs.
 
+**New in the 0.5 preview · [CTXBio](docs/ctxbio.md)** — Trace a retracted study through an
+agent's memory, preserve conflicting results and keep sensitive evidence local.
+[Run the example](#ctxbio-scientific-context) · [Read the implementation guide](docs/ctxbio.md)
+
 **Explore it live → [k28art.space/projectcontext](https://www.k28art.space/projectcontext)** — the two films
 (0.4 and the original), an interactive playground where you propose context edits and watch the
 governor decide, the compiler playground, CTXBench results and every module in the archive.
@@ -69,6 +73,7 @@ Every line is real output, recorded by [`docs/demo/make_terminal_svg.py`](docs/d
 
 - [Install](#install)
 - [Quick start](#quick-start) — [govern a live agent](#1-govern-a-live-agents-context) · [plug into your loop](#2-plug-into-your-agent-loop) · [MCP clients](#3-use-it-from-claude-code-claude-desktop-or-cursor-mcp) · [the skill](#4-teach-any-agent-with-the-skill) · [benchmark](#5-benchmark-and-improve-an-agent) · [compile context](#6-compile-context-before-a-call)
+- [CTXBio scientific context](#ctxbio-scientific-context)
 - [Architecture](#architecture)
 - [Part 1 — Adaptive Context Engine](#part-1--adaptive-context-engine)
 - [Part 2 — ContextOps](#part-2--contextops)
@@ -294,6 +299,34 @@ Context health score: 87/100
   breakdown: cacheable_prefix_bonus: +5, under_utilized: -5
 Tokenizer: tiktoken
 ```
+
+## CTXBio scientific context
+
+A trial is retracted after your agent has already used it. Which parts of the investigation
+need review? CTXBio follows the recorded dependencies and holds affected results. Other
+evidence stays available, including reports that disagree with the original finding.
+
+Run this from a checkout of the 0.5 preview. The fictional study ships inside the package.
+
+```bash
+python -m pip install .
+ctxbudgeter bio-example --retracted > study.json
+ctxbudgeter bio-review study.json --save day-7.json
+ctxbudgeter bio-compile day-7.json --route agent --budget 2000
+```
+
+| Evidence | Before the retraction | After the retraction |
+|---|---|---|
+| Trial of 240 adults aged 65–80 | Available | Check source |
+| Secondary analysis of the same cohort | Null result kept alongside trial | Reassess |
+| Independent observational study | Association only | Still available |
+| Synthesis of all three reports | Local only | Reassess |
+
+Only the independent observation reaches the agent in this example. The private checkpoint
+preserves the original records, including the null finding. Keep checkpoints and reports
+out of model context.
+
+[Implementation guide and diagram](docs/ctxbio.md) · [Python example](examples/ctxbio_demo.py) · [Integrity tests](tests/test_bio.py)
 
 ## Architecture
 
@@ -710,6 +743,9 @@ compiled = pack.compile()
 | | `compile` | ad-hoc compile from a directory + task, with optional policy, BOM, snapshot |
 | | `pack` / `validate` | compile or validate a declarative spec |
 | | `report` | re-render a saved compiled pack |
+| CTXBio | `bio-example` | emit a fictional investigation before or after a retraction |
+| | `bio-review` | see affected claims, save a checkpoint and optionally fail a pipeline on pending review |
+| | `bio-compile` | compile a private ledger to authorized JSON Lines, optionally checking a local Retraction Watch CSV |
 | Audit & govern | `scan-risk` | local PII / secret scan with masked previews |
 | | `bom` / `diff` / `eval` | Context Bill of Materials, BOM diffs, eval-suite CI gates |
 | Optimize & visualize | `cache-plan` / `viz` / `viz-diff` | prompt-cache layout, Context MRI, visual diffs |

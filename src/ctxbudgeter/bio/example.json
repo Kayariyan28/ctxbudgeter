@@ -1,0 +1,80 @@
+{
+  "run": {
+    "protocol_version": "fictional-study-v1",
+    "code_version": "analysis-rev-3",
+    "datasets": [["synthetic-observations", "v2"]],
+    "parameters": [["follow_up_weeks", "6"]],
+    "seed": 17,
+    "environment": "synthetic demo"
+  },
+  "protocol": {
+    "evidence_fields": ["sample_size", "inference", "limitations", "effect_size"]
+  },
+  "claims": [
+    {
+      "claim_id": "trial",
+      "source_id": "10.0000/ctxbio-demo",
+      "source_version": 1,
+      "population": {"age_range": [65, 80], "sample_size": 240},
+      "study_design": "randomized_trial",
+      "intervention": "Y",
+      "comparator": "control",
+      "outcome": "X",
+      "result_direction": "positive",
+      "inference": "descriptive",
+      "effect_size": "+2 points",
+      "uncertainty": "wide confidence interval",
+      "follow_up": "6 weeks",
+      "limitations": ["long-term effect unknown"],
+      "cohort_id": "synthetic-A",
+      "comparison_id": "X-after-Y",
+      "protected_fields": ["age_range", "uncertainty", "follow_up"],
+      "routes": ["local", "agent"],
+      "original": "Fictional study A. The archived source stays local."
+    },
+    {
+      "claim_id": "secondary",
+      "source_id": "synthetic-secondary",
+      "source_version": 1,
+      "population": {"age_range": [65, 80], "sample_size": 240},
+      "study_design": "secondary_analysis",
+      "method": "adjusted analysis",
+      "intervention": "Y",
+      "comparator": "control",
+      "outcome": "X",
+      "result_direction": "null",
+      "inference": "association",
+      "effect_size": "0 points",
+      "uncertainty": "imprecise",
+      "follow_up": "6 weeks",
+      "limitations": ["same participants as the trial"],
+      "cohort_id": "synthetic-A",
+      "comparison_id": "X-after-Y",
+      "routes": ["local", "agent"],
+      "depends_on": ["trial"]
+    },
+    {
+      "claim_id": "independent",
+      "source_id": "synthetic-observation",
+      "source_version": 2,
+      "population": {"age_range": [40, 60], "sample_size": 90},
+      "study_design": "observational",
+      "intervention": "Y",
+      "outcome": "X",
+      "inference": "association",
+      "result_direction": "positive",
+      "effect_size": "r=0.1",
+      "uncertainty": "low precision",
+      "limitations": ["possible confounding", "causation not established"],
+      "routes": ["local", "agent"]
+    },
+    {
+      "claim_id": "synthesis",
+      "source_id": "private-report",
+      "source_version": 1,
+      "kind": "conclusion",
+      "statement": "The results differ by analysis. A long-term benefit remains unestablished.",
+      "depends_on": ["trial", "secondary", "independent"]
+    }
+  ]
+}

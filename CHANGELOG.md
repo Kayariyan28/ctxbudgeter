@@ -4,6 +4,21 @@ All notable changes to `ctxbudgeter` are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+Planned for 0.5.0.
+
+### Added
+
+- [CTXBio](docs/ctxbio.md) provides a scientific context compiler, versioned evidence
+  records, dependency-based review holds, Retraction Watch CSV import, negative
+  result history, conflict and cohort handling, destination controls and checkpoints.
+- `ctxbudgeter bio-example` ships a fictional investigation. `bio-review` reports
+  affected records, saves private checkpoints and supports a pipeline gate.
+  `bio-compile` emits authorized JSON Lines from a ledger or verified checkpoint.
+- Required items carrying `metadata["ctxbudgeter.atomic"] = True` refuse lossy
+  fallbacks in synchronous and asynchronous compilation.
+
 ## [0.4.1] - 2026-11-27
 
 Documentation and metadata only. No functional change: `src/` is identical to 0.4.0 apart from

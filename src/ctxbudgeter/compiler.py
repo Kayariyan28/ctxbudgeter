@@ -697,6 +697,14 @@ class _CompileState:
     warnings: list[str]
 
 
+def _check_atomic(item: ContextItem, remaining: int) -> None:
+    """An atomic required item cannot take either lossy fallback."""
+    if item.metadata.get("ctxbudgeter.atomic") is True:
+        raise BudgetExceededError(
+            f"Required atomic item '{item.name}' cannot fit intact in {remaining} tokens."
+        )
+
+
 def _process_required(
     state: _CompileState,
     items: list[ContextItem],
@@ -726,6 +734,7 @@ def _process_required(
                 )
             )
             continue
+        _check_atomic(item, remaining)
         compressed = _try_compress_sync(item, remaining, counter, config, state.warnings)
         if compressed is not None and compressed[1] <= remaining:
             text, toks = compressed
@@ -1119,6 +1128,7 @@ async def _acompile_resolved(
                 )
             )
             continue
+        _check_atomic(item, remaining)
         compressed = await _try_compress_async(item, remaining, counter, config, state.warnings)
         if compressed is not None and compressed[1] <= remaining:
             text, toks = compressed

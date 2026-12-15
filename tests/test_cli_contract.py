@@ -26,7 +26,7 @@ from ctxbudgeter.cli import app
 runner = CliRunner()
 
 COMMANDS = [
-    "scan", "compile", "pack", "validate", "report", "scan-risk", "bom", "diff",
+    "scan", "compile", "bio-compile", "bio-example", "bio-review", "pack", "validate", "report", "scan-risk", "bom", "diff",
     "eval", "cache-plan", "viz", "viz-diff", "mcp-audit", "mcp-select", "mcp-viz",
     # 0.4 Adaptive Context Engine
     "bench", "profile", "train-export", "serve-mcp", "context-tools", "skill", "autonomy",
